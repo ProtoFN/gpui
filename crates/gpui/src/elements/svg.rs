@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     f32::consts::TAU,
     fs,
     hash::{Hash, Hasher},
@@ -21,7 +22,7 @@ pub struct Svg {
     transformation: Option<TimedTransformation>,
     path: Option<SharedString>,
     external_path: Option<SharedString>,
-    data: Option<Arc<[u8]>>,
+    data: Option<Cow<'static, [u8]>>,
     data_path: Option<SharedString>,
 }
 
@@ -53,13 +54,14 @@ impl Svg {
 
     /// Set the raw SVG data for this element.
     /// The SVG will be rendered directly from the provided bytes.
-    pub fn data(mut self, data: &[u8]) -> Self {
+    pub fn data(mut self, data: impl Into<Cow<'static, [u8]>>) -> Self {
+        let data = data.into();
         // Generate a unique deterministic path based on the data hash for caching
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         data.hash(&mut hasher);
         let hash = hasher.finish();
         let path = SharedString::from(format!("__binary_svg__{}", hash));
-        self.data = Some(Arc::from(data));
+        self.data = Some(data);
         self.data_path = Some(path);
         self
     }
